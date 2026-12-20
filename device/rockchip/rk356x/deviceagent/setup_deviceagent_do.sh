@@ -73,4 +73,38 @@ if [ "$(settings get system screen_off_timeout 2>/dev/null)" = "60000" ]; then
         rc=1
     fi
 fi
+
+# DeviceAgent pins HOME to vision_app asynchronously after DO is set. Bring
+# HOME to the foreground once so the first boot lands in the kiosk app instead
+# of staying on Launcher3 until the next reboot.
+if [ "$rc" -eq 0 ]; then
+    attempts=0
+    home=""
+    while [ "$attempts" -lt 10 ]; do
+        home=$(cmd package resolve-activity --brief --user 0 \
+            -a android.intent.action.MAIN \
+            -c android.intent.category.HOME 2>/dev/null | tail -n 1)
+        case "$home" in
+            com.jsy.visual/*)
+                break
+                ;;
+        esac
+        attempts=$((attempts + 1))
+        sleep 1
+    done
+    case "$home" in
+        com.jsy.visual/*)
+            if cmd activity start-activity --user 0 \
+                -a android.intent.action.MAIN \
+                -c android.intent.category.HOME >/dev/null 2>&1; then
+                report "brought kiosk HOME to foreground"
+            else
+                report "failed to bring kiosk HOME to foreground"
+            fi
+            ;;
+        *)
+            report "kiosk HOME not resolved yet: $home"
+            ;;
+    esac
+fi
 exit "$rc"
