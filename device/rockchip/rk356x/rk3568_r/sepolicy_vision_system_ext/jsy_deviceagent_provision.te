@@ -7,11 +7,14 @@ init_daemon_domain(jsy_deviceagent_provision)
 allow jsy_deviceagent_provision shell_exec:file rx_file_perms;
 allow jsy_deviceagent_provision toolbox_exec:file rx_file_perms;
 allow jsy_deviceagent_provision system_file:file rx_file_perms;
+# dpm CLI runs app_process (root UID is treated as adb) to set Device Owner.
+allow jsy_deviceagent_provision zygote_exec:file { ioctl read getattr lock map execute open watch watch_reads execute_no_trans };
 
 binder_use(jsy_deviceagent_provision)
 binder_call(jsy_deviceagent_provision, system_server)
 binder_call(system_server, jsy_deviceagent_provision)
 allow jsy_deviceagent_provision {
+    activity_service
     appops_service
     device_policy_service
     package_service
